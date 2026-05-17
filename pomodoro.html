@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟</title>
+<style>
+  :root {
+    --bg: #F4EDE6;
+    --card: #FDFBF8;
+    --work: #C75B49;
+    --work-glow: rgba(199, 91, 73, 0.15);
+    --break: #6B9072;
+    --break-glow: rgba(107, 144, 114, 0.15);
+    --text: #5C534D;
+    --muted: #A09890;
+    --ring-bg: #EAE1D9;
+    --btn-hover: #F0E8DF;
+    --border: rgba(0, 0, 0, 0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, var(--work-glow), transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(107, 144, 114, 0.06), transparent 55%);
+    transition: background-image 0.6s ease;
+  }
+
+  body.is-break {
+    background-image:
+      radial-gradient(ellipse at 50% 0%, var(--break-glow), transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(199, 91, 73, 0.06), transparent 55%);
+  }
+
+  body.is-break .ring-progress {
+    stroke: var(--break);
+  }
+
+  body.is-break .phase-label {
+    color: var(--break);
+  }
+
+  body.is-break .btn-primary {
+    background: var(--break);
+    box-shadow: 0 4px 20px rgba(107, 144, 114, 0.3);
+  }
+
+  body.is-break .btn-primary:hover {
+    box-shadow: 0 6px 28px rgba(107, 144, 114, 0.45);
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 32px;
+    padding: 48px 56px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 20px 60px rgba(0, 0, 0, 0.08);
+    min-width: 380px;
+  }
+
+  .phase-label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--work);
+    transition: color 0.6s ease;
+  }
+
+  .timer-ring {
+    position: relative;
+    width: 260px;
+    height: 260px;
+  }
+
+  .ring-svg {
+    transform: rotate(-90deg);
+    width: 100%;
+    height: 100%;
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: var(--ring-bg);
+    stroke-width: 8;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: var(--work);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 754;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.95s linear, stroke 0.6s ease;
+  }
+
+  .time-display {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .time-text {
+    font-size: 56px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  .time-hint {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  button {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+    outline: none;
+  }
+
+  button:focus-visible {
+    box-shadow: 0 0 0 3px rgba(199, 91, 73, 0.3);
+  }
+
+  .btn-primary {
+    background: var(--work);
+    color: #fff;
+    padding: 12px 40px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: 0 4px 20px rgba(199, 91, 73, 0.3);
+    min-width: 130px;
+    transition: background 0.6s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+  }
+
+  .btn-secondary:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+  }
+
+  .tomato-count {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .tomato-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .tomato-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ring-bg);
+    transition: all 0.3s ease;
+  }
+
+  .tomato-dot.done {
+    background: var(--work);
+    box-shadow: 0 0 8px var(--work-glow);
+  }
+
+  body.is-break .tomato-dot.done {
+    background: var(--break);
+    box-shadow: 0 0 8px var(--break-glow);
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <span class="phase-label" id="phaseLabel">专注</span>
+
+  <div class="timer-ring">
+    <svg class="ring-svg" viewBox="0 0 260 260">
+      <circle class="ring-bg" cx="130" cy="130" r="120"/>
+      <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="120"/>
+    </svg>
+    <div class="time-display">
+      <span class="time-text" id="timeText">25:00</span>
+      <span class="time-hint" id="timeHint">分钟</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-secondary" id="btnSkip" title="跳过">⏭</button>
+    <button class="btn-primary" id="btnMain">开始</button>
+    <button class="btn-secondary" id="btnReset" title="重置">↺</button>
+  </div>
+
+  <div class="tomato-count">
+    <span id="tomatoCount">0</span>
+    <span>🍅</span>
+    <span class="tomato-dots" id="tomatoDots"></span>
+  </div>
+</div>
+
+<script>
+const CIRCUMFERENCE = 2 * Math.PI * 120;
+
+const PHASES = {
+  working:    { label: '专注',   minutes: 25, bgClass: '' },
+  shortBreak: { label: '短休息', minutes: 5,  bgClass: 'is-break' },
+  longBreak:  { label: '长休息', minutes: 15, bgClass: 'is-break' },
+};
+
+let state = 'idle';
+let timeLeft = PHASES.working.minutes * 60;
+let totalTime = PHASES.working.minutes * 60;
+let pomodoroCount = 0;
+let isRunning = false;
+let timerInterval = null;
+
+const $ = id => document.getElementById(id);
+const body = document.body;
+const ringProgress = $('ringProgress');
+const timeText = $('timeText');
+const timeHint = $('timeHint');
+const phaseLabel = $('phaseLabel');
+const btnMain = $('btnMain');
+const btnSkip = $('btnSkip');
+const btnReset = $('btnReset');
+const tomatoCount = $('tomatoCount');
+const tomatoDots = $('tomatoDots');
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateDisplay() {
+  timeText.textContent = formatTime(timeLeft);
+  const fraction = timeLeft / totalTime;
+  ringProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - fraction);
+
+  const titlePrefix = state === 'working' ? '专注' : state === 'shortBreak' ? '休息' : '长休息';
+  document.title = formatTime(timeLeft) + ' - ' + titlePrefix;
+}
+
+function updatePhaseUI() {
+  const phase = state === 'working' ? PHASES.working
+    : state === 'shortBreak' ? PHASES.shortBreak
+    : PHASES.longBreak;
+
+  phaseLabel.textContent = phase.label;
+  timeHint.textContent = '分钟';
+  body.className = phase.bgClass;
+  btnMain.style.background = phase.bgClass ? 'var(--break)' : 'var(--work)';
+}
+
+function drawTomatoDots() {
+  const filled = pomodoroCount % 4 === 0 && pomodoroCount > 0 ? 4 : pomodoroCount % 4;
+  let html = '';
+  for (let i = 0; i < 4; i++) {
+    html += `<span class="tomato-dot${i < filled ? ' done' : ''}"></span>`;
+  }
+  tomatoDots.innerHTML = html;
+  tomatoCount.textContent = pomodoroCount;
+}
+
+function tick() {
+  if (timeLeft <= 0) {
+    clearInterval(timerInterval);
+    isRunning = false;
+    playChime();
+    advancePhase();
+    return;
+  }
+  timeLeft--;
+  updateDisplay();
+}
+
+function startTimer() {
+  if (isRunning) return;
+  if (state === 'idle') {
+    state = 'working';
+    timeLeft = PHASES.working.minutes * 60;
+    totalTime = timeLeft;
+    updatePhaseUI();
+    updateDisplay();
+  }
+  isRunning = true;
+  timerInterval = setInterval(tick, 1000);
+  btnMain.textContent = '暂停';
+}
+
+function pauseTimer() {
+  if (!isRunning) return;
+  clearInterval(timerInterval);
+  isRunning = false;
+  btnMain.textContent = '继续';
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  isRunning = false;
+  state = 'idle';
+  timeLeft = PHASES.working.minutes * 60;
+  totalTime = timeLeft;
+  btnMain.textContent = '开始';
+  document.title = '番茄钟';
+  updatePhaseUI();
+  updateDisplay();
+}
+
+function advancePhase() {
+  if (state === 'working') {
+    pomodoroCount++;
+    drawTomatoDots();
+    if (pomodoroCount % 4 === 0) {
+      state = 'longBreak';
+      timeLeft = PHASES.longBreak.minutes * 60;
+    } else {
+      state = 'shortBreak';
+      timeLeft = PHASES.shortBreak.minutes * 60;
+    }
+  } else {
+    state = 'working';
+    timeLeft = PHASES.working.minutes * 60;
+  }
+  totalTime = timeLeft;
+  isRunning = false;
+  btnMain.textContent = '开始';
+  updatePhaseUI();
+  updateDisplay();
+  document.title = '⏰ 时间到！';
+  setTimeout(() => { updateDisplay(); }, 2000);
+}
+
+function skipPhase() {
+  clearInterval(timerInterval);
+  isRunning = false;
+  playChime();
+  advancePhase();
+}
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = state === 'working' ? [523.25, 659.25, 783.99] : [783.99, 659.25, 523.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.18);
+      osc.stop(ctx.currentTime + i * 0.18 + 0.4);
+    });
+  } catch (_) {}
+}
+
+btnMain.addEventListener('click', () => {
+  if (isRunning) pauseTimer();
+  else startTimer();
+});
+
+btnReset.addEventListener('click', resetTimer);
+btnSkip.addEventListener('click', skipPhase);
+
+updateDisplay();
+updatePhaseUI();
+drawTomatoDots();
+</script>
+</body>
+</html>
